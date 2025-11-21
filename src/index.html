@@ -1,21 +1,195 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Simple Quiz Game</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color-Changing Quiz Game</title>
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #4CAF50;
+            --text-color: white;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: var(--text-color);
+            transition: background 0.8s ease;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+
+        .question-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .loader {
+            position: fixed;
+            inset: 0;
+            background: #111;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .screen {
+            display: none;
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input {
+            padding: 12px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            margin: 10px;
+            width: 200px;
+            background: rgba(255,255,255,0.9);
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+        }
+
+        .header {
+            background: rgba(255,255,255,0.15);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            backdrop-filter: blur(10px);
+        }
+
+        #question-image {
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .answers button {
+            padding: 15px;
+            font-size: 16px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .answers button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .answers button.correct {
+            background: #27ae60;
+        }
+
+        .answers button.wrong {
+            background: #e74c3c;
+        }
+
+        .leaderboard-preview, .leaderboard {
+            background: rgba(255,255,255,0.15);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .color-indicator {
+            height: 8px;
+            border-radius: 4px;
+            margin: 10px auto;
+            width: 80%;
+            background: linear-gradient(90deg, 
+                #667eea, #764ba2, #f093fb, #f5576c, 
+                #4facfe, #00f2fe, #43e97b, #38f9d7, 
+                #fa709a, #fee140, #667eea);
+            background-size: 1000% 100%;
+            animation: gradientShift 20s infinite linear;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        .question-counter {
+            font-size: 1.2rem;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+    </style>
 </head>
 <body>
     <div id="app">
         <!-- LOADING SCREEN -->
-        <div id="loader" class="loader">
+        <div id="loader" class="loader active">
             <p>Loading quiz…</p>
         </div>
-        
+
         <!-- LOGIN SCREEN -->
-        <div id="login-screen" class="screen active">
+        <div id="login-screen" class="screen">
             <h1>🌍 Quick Quiz</h1>
             <input type="text" id="username" placeholder="Enter your name" maxlength="20">
-            <button onclick="startGame()">Start Quiz</button>
-            
+            <button id="start-btn">Start Quiz</button>
             <div class="leaderboard-preview">
                 <h3>🏆 Top Scores</h3>
                 <div id="top-scores">Loading...</div>
@@ -24,12 +198,13 @@
 
         <!-- GAME SCREEN -->
         <div id="game-screen" class="screen">
+            <div class="color-indicator"></div>
             <div class="header">
                 <span>Player: <strong id="player-name">-</strong></span>
                 <span>Score: <strong id="score">0</strong></span>
                 <span>Time: <strong id="timer">10</strong>s</span>
             </div>
-
+            <div class="question-counter">Question <span id="current-question">1</span> of <span id="total-questions">0</span></div>
             <div class="question-box">
                 <img id="question-image" src="" alt="">
                 <div id="question-text" class="question-text"></div>
@@ -42,17 +217,300 @@
             <h1>Quiz Complete! 🎉</h1>
             <h2>Score: <span id="final-score">0</span></h2>
             <p id="results-text"></p>
-            
             <div class="buttons">
-                <button onclick="playAgain()">Play Again</button>
-                <button onclick="showLogin()">Exit</button>
+                <button id="play-again-btn">Play Again</button>
+                <button id="exit-btn">Exit</button>
             </div>
-
             <div class="leaderboard">
                 <h3>🏆 Leaderboard</h3>
                 <div id="leaderboard-scores"></div>
             </div>
         </div>
     </div>
+
+    <script>
+        // Vibrant color schemes for each question
+        const colorSchemes = [
+            { primary: '#667eea', secondary: '#764ba2', accent: '#4CAF50' }, // Purple/Blue
+            { primary: '#f093fb', secondary: '#f5576c', accent: '#FF9800' }, // Pink/Red
+            { primary: '#4facfe', secondary: '#00f2fe', accent: '#2196F3' }, // Blue/Cyan
+            { primary: '#43e97b', secondary: '#38f9d7', accent: '#4CAF50' }, // Green/Turquoise
+            { primary: '#fa709a', secondary: '#fee140', accent: '#FF5722' }, // Pink/Yellow
+            { primary: '#a8edea', secondary: '#fed6e3', accent: '#00BCD4' }, // Pastel Blue/Pink
+            { primary: '#ff9a9e', secondary: '#fecfef', accent: '#E91E63' }, // Coral/Pink
+            { primary: '#a3bded', secondary: '#6991c7', accent: '#3F51B5' }, // Soft Blue
+            { primary: '#f6d365', secondary: '#fda085', accent: '#FF9800' }, // Orange/Yellow
+            { primary: '#84fab0', secondary: '#8fd3f4', accent: '#4CAF50' }  // Green/Blue
+        ];
+
+        let questions = [];
+        let currentQuestion = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 10;
+        let playerName = "";
+
+        // DOM Elements
+        let loader, loginScreen, gameScreen, resultsScreen;
+
+        // Initialize DOM elements after page loads
+        function initializeDOMElements() {
+            loader = document.getElementById('loader');
+            loginScreen = document.getElementById('login-screen');
+            gameScreen = document.getElementById('game-screen');
+            resultsScreen = document.getElementById('results-screen');
+            
+            // Add event listeners
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            document.getElementById('play-again-btn').addEventListener('click', playAgain);
+            document.getElementById('exit-btn').addEventListener('click', showLogin);
+        }
+
+        // Fetch questions from your database
+        async function fetchQuestions() {
+            try {
+                // Replace this URL with your actual API endpoint
+                const response = await fetch('/api/questions');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch questions');
+                }
+                questions = await response.json();
+                
+                // Make sure questions have the expected structure
+                questions = questions.map(q => ({
+                    text: q.question || q.text,
+                    image: q.image || '',
+                    answers: q.answers || [],
+                    correct: q.correctIndex || q.correct || 0
+                }));
+                
+                return true;
+            } catch (error) {
+                console.error('Error fetching questions:', error);
+                // For demo purposes, create some sample questions if API fails
+                questions = [
+                    {
+                        text: "Which planet is known as the Red Planet?",
+                        image: "",
+                        answers: ["Venus", "Mars", "Jupiter", "Saturn"],
+                        correct: 1
+                    },
+                    {
+                        text: "What is the largest mammal in the world?",
+                        image: "",
+                        answers: ["African Elephant", "Blue Whale", "Giraffe", "Polar Bear"],
+                        correct: 1
+                    }
+                ];
+                return true; // Continue with demo questions
+            }
+        }
+
+        // Initialize the quiz
+        async function initQuiz() {
+            // Ensure DOM elements are initialized
+            initializeDOMElements();
+            
+            const success = await fetchQuestions();
+            
+            if (success && questions.length > 0) {
+                // Hide loader and show login screen
+                loader.classList.remove('active');
+                loginScreen.classList.add('active');
+                
+                // Set up leaderboard preview
+                updateLeaderboardPreview();
+            } else {
+                // Handle error
+                loader.innerHTML = `
+                    <div style="text-align: center;">
+                        <p>Failed to load questions</p>
+                        <button onclick="location.reload()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateLeaderboardPreview() {
+            const topScores = JSON.parse(localStorage.getItem('quizLeaderboard')) || [];
+            const topScoresHTML = topScores.slice(0, 3).map((entry, index) => 
+                `<div class="leaderboard-item">${index + 1}. ${entry.name} - ${entry.score}</div>`
+            ).join('');
+            document.getElementById('top-scores').innerHTML = topScoresHTML || "No scores yet!";
+        }
+
+        // Start the game
+        function startGame() {
+            playerName = document.getElementById('username').value.trim();
+            if (!playerName) {
+                alert("Please enter your name!");
+                return;
+            }
+            
+            if (questions.length === 0) {
+                alert("No questions available. Please try again.");
+                return;
+            }
+            
+            document.getElementById('player-name').textContent = playerName;
+            loginScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+            
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('score').textContent = score;
+            document.getElementById('total-questions').textContent = questions.length;
+            
+            loadQuestion();
+        }
+
+        // Load a question with a new color scheme
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) {
+                showResults();
+                return;
+            }
+            
+            // Apply new color scheme
+            const colorIndex = currentQuestion % colorSchemes.length;
+            const colors = colorSchemes[colorIndex];
+            
+            document.documentElement.style.setProperty('--primary-color', colors.primary);
+            document.documentElement.style.setProperty('--secondary-color', colors.secondary);
+            document.documentElement.style.setProperty('--accent-color', colors.accent);
+            
+            // Update question counter
+            document.getElementById('current-question').textContent = currentQuestion + 1;
+            
+            const question = questions[currentQuestion];
+            document.getElementById('question-text').textContent = question.text;
+            
+            // Set image if available, otherwise hide it
+            const questionImage = document.getElementById('question-image');
+            if (question.image) {
+                questionImage.src = question.image;
+                questionImage.style.display = 'block';
+            } else {
+                questionImage.style.display = 'none';
+            }
+            
+            const answersContainer = document.getElementById('answers');
+            answersContainer.innerHTML = '';
+            
+            question.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.textContent = answer;
+                button.onclick = () => checkAnswer(index);
+                answersContainer.appendChild(button);
+            });
+            
+            // Reset and start timer
+            clearInterval(timer);
+            timeLeft = 10;
+            document.getElementById('timer').textContent = timeLeft;
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    checkAnswer(-1); // -1 indicates time's up
+                }
+            }, 1000);
+        }
+
+        // Check the selected answer
+        function checkAnswer(selectedIndex) {
+            clearInterval(timer);
+            
+            const question = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.answers button');
+            let isCorrect = false;
+            
+            if (selectedIndex === question.correct) {
+                isCorrect = true;
+                score += 10;
+                document.getElementById('score').textContent = score;
+                if (selectedIndex >= 0) {
+                    buttons[selectedIndex].classList.add('correct');
+                }
+            } else {
+                if (selectedIndex >= 0) {
+                    buttons[selectedIndex].classList.add('wrong');
+                }
+                if (question.correct >= 0) {
+                    buttons[question.correct].classList.add('correct');
+                }
+            }
+            
+            // Move to next question after a delay
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 1500);
+        }
+
+        // Show results screen
+        function showResults() {
+            gameScreen.classList.remove('active');
+            resultsScreen.classList.add('active');
+            
+            document.getElementById('final-score').textContent = score;
+            
+            // Save score to leaderboard
+            const leaderboard = JSON.parse(localStorage.getItem('quizLeaderboard')) || [];
+            leaderboard.push({ name: playerName, score: score });
+            leaderboard.sort((a, b) => b.score - a.score);
+            localStorage.setItem('quizLeaderboard', JSON.stringify(leaderboard.slice(0, 10)));
+            
+            // Display leaderboard
+            const leaderboardHTML = leaderboard.map((entry, index) => 
+                `<div class="leaderboard-item">${index + 1}. ${entry.name} - ${entry.score}</div>`
+            ).join('');
+            document.getElementById('leaderboard-scores').innerHTML = leaderboardHTML;
+            
+            // Set results text based on score
+            const resultsText = document.getElementById('results-text');
+            const maxScore = questions.length * 10;
+            const percentage = (score / maxScore) * 100;
+            
+            if (percentage >= 80) {
+                resultsText.textContent = "Excellent! You're a quiz master!";
+            } else if (percentage >= 60) {
+                resultsText.textContent = "Great job! You know your stuff!";
+            } else if (percentage >= 40) {
+                resultsText.textContent = "Good effort! Keep learning!";
+            } else {
+                resultsText.textContent = "Nice try! Practice makes perfect!";
+            }
+        }
+
+        // Play again
+        function playAgain() {
+            resultsScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+            
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('score').textContent = score;
+            
+            loadQuestion();
+        }
+
+        // Show login screen
+        function showLogin() {
+            resultsScreen.classList.remove('active');
+            loginScreen.classList.add('active');
+            
+            // Update leaderboard preview
+            updateLeaderboardPreview();
+        }
+
+        // Initialize the quiz when the page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initQuiz();
+        });
+    </script>
 </body>
 </html>
